@@ -437,6 +437,25 @@ input::placeholder { color: #5C6694; }
 .champ-box { border-color: var(--warm); box-shadow: 0 0 24px rgba(255, 106, 61, .25); }
 .champ-box .trophy-sm { width: 28px; height: 28px; flex: none; }
 
+/* ---------- party sound button ---------- */
+.partybtn {
+  position: fixed; right: 18px; bottom: 18px; z-index: 40; display: inline-flex; align-items: center; gap: 9px;
+  padding: 11px 16px; border-radius: 999px; font: 700 14px "Outfit", system-ui, sans-serif; cursor: pointer;
+  color: var(--muted); background: rgba(18, 25, 56, .8); border: 1px solid var(--line2);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+  transition: color .2s, border-color .2s, transform .2s var(--spring);
+}
+.partybtn .ico { width: 20px; height: 20px; }
+.partybtn:hover { transform: translateY(-2px); color: var(--text); }
+.partybtn.on { color: var(--text); border-color: rgba(61, 226, 255, .55); }
+.partybtn.on .ico { color: var(--cyan); }
+.partybtn.on .w1, .partybtn.on .w2 { animation: wave 1s ease-in-out infinite; }
+.partybtn.on .w2 { animation-delay: .2s; }
+.partybtn:not(.on) .w1, .partybtn:not(.on) .w2 { opacity: .25; }
+.partybtn.waiting { color: var(--text); border-color: var(--warm); animation: glowpulse 1.8s ease-in-out infinite; }
+.partybtn.waiting .ico { color: var(--warm); }
+@media (max-width: 600px) { .partybtn span { display: none; } .partybtn { padding: 12px; } }
+
 /* ---------- toast ---------- */
 #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: rgba(18, 25, 56, .92); border: 1px solid var(--line2);
   padding: 13px 20px; border-radius: 14px; box-shadow: 0 14px 40px rgba(0, 0, 0, .5); z-index: 50; backdrop-filter: blur(12px); animation: toastIn .4s var(--spring); font-weight: 600; }

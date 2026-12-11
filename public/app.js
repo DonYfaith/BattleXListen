@@ -498,6 +498,7 @@ function render() {
   restoreInputs(snap);
   updateAddLabel();
   $('#mediaWrap').hidden = !(S && S.phase === 'battle' && !showBracket && S.match && S.match.stage === 'listen');
+  if (window.Party) Party.setActive(!S || S.phase === 'lobby'); // party beat on the main menu and lobby
   tick();
 }
 
