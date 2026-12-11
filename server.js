@@ -61,6 +61,13 @@ async function fetchInfo(song) {
   } catch { return false; }
 }
 
+// Use the biggest cover picture available instead of the small preview.
+function bigThumb(song) {
+  if (song.kind === 'youtube') return `https://i.ytimg.com/vi/${song.mediaId}/maxresdefault.jpg`;
+  // Spotify covers: 64px (00004851) and 300px (00001e02) -> 640px (0000b273)
+  return String(song.thumb || '').replace(/ab67616d0000(?:4851|1e02)/, 'ab67616d0000b273');
+}
+
 // ---------- Spotify search (needs SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET) ----------
 const spotifyAuth = { token: null, expires: 0 };
 const trackCache = new Map(); // Spotify id -> { title, artist, thumb } from recent searches
@@ -382,6 +389,7 @@ io.on('connection', (socket) => {
     const cached = (parsed.kind === 'spotify' ? trackCache : ytInfo).get(parsed.mediaId);
     if (cached) Object.assign(song, { title: cached.title, artist: cached.artist, thumb: cached.thumb });
     else await fetchInfo(song);
+    song.thumb = bigThumb(song);
     if (room.phase !== 'lobby' || full() || dupe() || !room.players.has(pid)) return reply(ack, { error: "Couldn't add that song. Try again." });
     room.songs.push(song);
     broadcast(room);

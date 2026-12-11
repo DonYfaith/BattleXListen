@@ -5,11 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BattleXListen - Song Battle Tournament</title>
   <meta name="description" content="Bring your songs, battle your friends, let the votes decide.">
-  <meta name="theme-color" content="#0D1321">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>">
+  <meta name="theme-color" content="#070B1A">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233DE2FF'/%3E%3Cstop offset='1' stop-color='%237B61FF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M10 38v-6a22 22 0 0 1 44 0v6' fill='none' stroke='url(%23g)' stroke-width='6' stroke-linecap='round'/%3E%3Crect x='5' y='35' width='15' height='22' rx='6' fill='url(%23g)'/%3E%3Crect x='44' y='35' width='15' height='22' rx='6' fill='%23FF6A3D'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Shared gradients for the custom icons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="gWarm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC27A"/><stop offset="1" stop-color="#FF6A3D"/></linearGradient>
+      <linearGradient id="gWarmDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A3D"/><stop offset="1" stop-color="#B83A1C"/></linearGradient>
+      <linearGradient id="gCold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3DE2FF"/><stop offset="1" stop-color="#7B61FF"/></linearGradient>
+      <linearGradient id="gColdDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7B61FF"/><stop offset="1" stop-color="#3B2A9E"/></linearGradient>
+    </defs>
+  </svg>
+
+  <div class="bg" aria-hidden="true">
+    <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+    <div class="grid"></div>
+    <div class="notes" id="notes"></div>
+  </div>
+
   <div class="wrap">
     <div id="top"></div>
     <div id="sub"></div>
