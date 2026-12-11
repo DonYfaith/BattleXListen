@@ -111,7 +111,56 @@ async function searchSpotify(q) {
     return info;
   });
   while (trackCache.size > 5000) trackCache.delete(trackCache.keys().next().value);
+  return { results: results.map((t) => ({ ...t, kind: 'spotify' })) };
+}
+
+// ---------- YouTube search (needs YOUTUBE_API_KEY) ----------
+// Each search uses ~1% of the free daily quota, so results are cached per query.
+const ytCache = new Map(); // query -> { at, results }
+const ytInfo = new Map();  // video id -> { title, artist, thumb }
+const decodeEntities = (s) => String(s || '')
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+async function searchYouTube(q) {
+  const key = process.env.YOUTUBE_API_KEY;
+  if (!key) return null;
+  const ck = q.toLowerCase();
+  const hit = ytCache.get(ck);
+  if (hit && Date.now() - hit.at < 24 * 3600 * 1000) return { results: hit.results };
+  const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8'
+    + `&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+  if (!r.ok) {
+    const body = await r.text().catch(() => '');
+    console.warn(`YouTube search failed: ${r.status} ${body.slice(0, 300)}`);
+    if (r.status === 403 && /quota/i.test(body)) return { error: 'Search limit reached for today. Paste a Spotify or YouTube link instead.' };
+    return { error: `Search is not working right now (YouTube ${r.status}). Paste a link instead.` };
+  }
+  const j = await r.json();
+  const results = (j.items || []).filter((it) => it.id && it.id.videoId).map((it) => {
+    const sn = it.snippet || {};
+    const th = sn.thumbnails || {};
+    const img = (th.medium || th.high || th.default || {}).url;
+    const info = {
+      id: it.id.videoId,
+      kind: 'youtube',
+      title: decodeEntities(sn.title).slice(0, 120),
+      artist: decodeEntities(sn.channelTitle).replace(/ - Topic$/, '').slice(0, 80),
+      thumb: typeof img === 'string' && img.startsWith('https://') ? img : '',
+    };
+    ytInfo.set(info.id, info);
+    return info;
+  });
+  ytCache.set(ck, { at: Date.now(), results });
+  while (ytCache.size > 2000) ytCache.delete(ytCache.keys().next().value);
+  while (ytInfo.size > 5000) ytInfo.delete(ytInfo.keys().next().value);
   return { results };
+}
+
+async function searchSongs(q) {
+  const yt = await searchYouTube(q);
+  if (yt) return yt;
+  return searchSpotify(q);
 }
 
 // ---------- rooms ----------
@@ -330,7 +379,7 @@ io.on('connection', (socket) => {
     const dupe = () => room.songs.some((s) => s.kind === parsed.kind && s.mediaId === parsed.mediaId);
     if (dupe()) return reply(ack, { error: 'That song is already in this battle. Pick another one!' });
     const song = { id: uid(), owner: pid, ...parsed, title: parsed.kind === 'spotify' ? 'Spotify song' : 'YouTube song', artist: '', thumb: '' };
-    const cached = parsed.kind === 'spotify' && trackCache.get(parsed.mediaId);
+    const cached = (parsed.kind === 'spotify' ? trackCache : ytInfo).get(parsed.mediaId);
     if (cached) Object.assign(song, { title: cached.title, artist: cached.artist, thumb: cached.thumb });
     else await fetchInfo(song);
     if (room.phase !== 'lobby' || full() || dupe() || !room.players.has(pid)) return reply(ack, { error: "Couldn't add that song. Try again." });
@@ -344,9 +393,9 @@ io.on('connection', (socket) => {
     q = String(q || '').trim().slice(0, 100);
     if (q.length < 2) return reply(ack, { results: [] });
     const now = Date.now();
-    if (now - lastSearch < 300) return reply(ack, { error: 'Slow down a little 🙂' });
+    if (now - lastSearch < 1500) return reply(ack, { error: 'Slow down a little 🙂' });
     lastSearch = now;
-    try { reply(ack, await searchSpotify(q)); } catch (err) {
+    try { reply(ack, await searchSongs(q)); } catch (err) {
       console.warn('search failed:', err.message);
       reply(ack, { error: 'Search is not working right now. Paste a link instead.' });
     }

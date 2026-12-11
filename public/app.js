@@ -166,7 +166,7 @@ function lobbyView() {
     <section class="panel">
       <h2>Your songs <span class="muted">${mine.length}/${st.songsPerPlayer}</span></h2>
       ${mine.length < st.songsPerPlayer
-        ? `<form data-form="addSong" class="addsong"><input id="songUrl" data-keep autocomplete="off" placeholder="Search a song, or paste a Spotify / YouTube link"><button class="btn">Add</button></form>
+        ? `<form data-form="addSong" class="addsong"><input id="songUrl" data-keep autocomplete="off" placeholder="Type a song name, or paste a Spotify / YouTube link"><button class="btn">Search</button></form>
            ${searchView()}`
         : '<p class="note ok">You\'re all set! Waiting for everyone else.</p>'}
       ${errors.song ? `<p class="err">${esc(errors.song)}</p>` : ''}
@@ -176,7 +176,7 @@ function lobbyView() {
           <button class="btn ghost sm" data-act="removeSong" data-id="${esc(s.id)}" title="Remove">✕</button>
         </li>`).join('')}
       </ul>
-      <p class="hint">Type a song name and pick it from the list, or paste a link from Spotify or YouTube.<br>Nobody can see your songs until the battle starts.</p>
+      <p class="hint">Type a song name, press <b>Search</b>, then tap a song to add it. You can also paste a link from Spotify or YouTube.<br>Nobody can see your songs until the battle starts.</p>
     </section>
   </div>`;
 }
@@ -186,7 +186,7 @@ function searchView() {
   if (search.error) return `<p class="err">${esc(search.error)}</p>`;
   if (!search.results.length) return search.q && !looksLikeLink(search.q) ? '<p class="muted small searching">No songs found. Try other words.</p>' : '';
   return `<ul class="results">${search.results.map((t) => `
-    <li data-act="pick" data-id="${esc(t.id)}" role="button" tabindex="0">
+    <li data-act="pick" data-id="${esc(t.id)}" data-kind="${t.kind === 'youtube' ? 'youtube' : 'spotify'}" role="button" tabindex="0">
       ${t.thumb ? `<img class="thumb" src="${esc(t.thumb)}" alt="">` : '<div class="thumb">♪</div>'}
       <div class="meta"><div class="title">${esc(t.title)}</div><div class="muted small">${esc(t.artist)}</div></div>
       <span class="plus">＋</span>
@@ -371,6 +371,7 @@ function render() {
   else if (S.phase === 'battle') app.innerHTML = battleView();
   else app.innerHTML = doneView();
   restoreInputs(snap);
+  updateAddLabel();
   $('#mediaWrap').hidden = !(S && S.phase === 'battle' && !showBracket && S.match && S.match.stage === 'listen');
   tick();
 }
@@ -460,7 +461,7 @@ document.addEventListener('submit', async (e) => {
     const value = $('#songUrl').value.trim();
     if (!value) return;
     if (looksLikeLink(value)) addSongUrl(value);
-    else if (search.results.length && search.q === value) addSongUrl(`https://open.spotify.com/track/${search.results[0].id}`);
+    else if (search.q === value && (search.results.length || search.loading)) return; // already showing these results
     else runSearch(value, true);
   } else if (kind === 'jump') {
     const t = parseTime($('#jumpTo').value);
@@ -506,12 +507,22 @@ async function runSearch(q, now = false) {
   }, now ? 0 : 350);
 }
 
+const songLink = (t) => (t.kind === 'youtube'
+  ? `https://www.youtube.com/watch?v=${t.id}`
+  : `https://open.spotify.com/track/${t.id}`);
+
+// The button says "Add" for a pasted link and "Search" for a song name.
+function updateAddLabel() {
+  const i = $('#songUrl');
+  const b = $('form[data-form=addSong] button');
+  if (i && b && !adding) b.textContent = looksLikeLink(i.value) ? 'Add' : 'Search';
+}
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'songUrl') return;
-  errors.song = '';
-  runSearch(e.target.value);
+  if (errors.song) { errors.song = ''; const er = $('#app .err'); if (er) er.remove(); }
+  updateAddLabel();
 });
-actions.pick = (li) => addSongUrl(`https://open.spotify.com/track/${li.dataset.id}`);
+actions.pick = (li) => addSongUrl(songLink({ id: li.dataset.id, kind: li.dataset.kind }));
 
 // ---------- music players (synced to the host) ----------
 const media = {
