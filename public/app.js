@@ -28,7 +28,10 @@ const isHost = () => S && S.hostId === S.you;
 const nameOf = (id) => (S.players.find((p) => p.id === id) || {}).name || 'Someone';
 const curMatch = () => (S && S.cur ? S.rounds[S.cur[0]][S.cur[1]] : null);
 const shareLink = () => `${location.origin}${location.pathname}?room=${S.code}`;
-const emit = (ev, data) => new Promise((res) => socket.emit(ev, data, res));
+const LOST = 'Lost connection to the game. Refresh the page (F5).';
+const emit = (ev, data) => new Promise((res) => {
+  socket.timeout(10000).emit(ev, data, (err, reply) => res(err ? { error: LOST } : reply));
+});
 function livePos() {
   const pb = S.playback;
   return pb.position + (pb.playing ? (serverNow() - pb.at) / 1000 : 0);
@@ -75,6 +78,7 @@ async function syncClock() {
     const t0 = Date.now();
     const st = await emit('timesync');
     const t1 = Date.now();
+    if (typeof st !== 'number') return;
     if (t1 - t0 < best) { best = t1 - t0; offset = st + (t1 - t0) / 2 - t1; }
   }
 }
@@ -85,10 +89,17 @@ socket.on('connect', () => {
   const saved = localStorage.getItem('bxl-room');
   if (saved) {
     emit('join', { code: saved, pid }).then((res) => {
-      if (res && res.error) { localStorage.removeItem('bxl-room'); S = null; render(); }
+      if (res && res.error && res.error !== LOST) {
+        localStorage.removeItem('bxl-room');
+        if (S) errors.home = 'That room has closed (the site was restarted or updated). Create a new room.';
+        S = null;
+        history.replaceState(null, '', location.pathname);
+        render();
+      }
     });
   }
 });
+socket.on('disconnect', () => { if (S) toast('Connection lost. Reconnecting…'); });
 socket.on('state', (st) => {
   if (S && S.phase !== st.phase) showBracket = false;
   S = st;
