@@ -55,9 +55,59 @@ async function fetchInfo(song) {
     if (!r.ok) return false;
     const j = await r.json();
     if (j.title) song.title = String(j.title).slice(0, 120);
+    if (j.author_name) song.artist = String(j.author_name).slice(0, 80);
     if (typeof j.thumbnail_url === 'string' && j.thumbnail_url.startsWith('https://')) song.thumb = j.thumbnail_url;
     return true;
   } catch { return false; }
+}
+
+// ---------- Spotify search (needs SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET) ----------
+const spotifyAuth = { token: null, expires: 0 };
+const trackCache = new Map(); // Spotify id -> { title, artist, thumb } from recent searches
+
+async function spotifyToken() {
+  if (spotifyAuth.token && Date.now() < spotifyAuth.expires) return spotifyAuth.token;
+  const id = process.env.SPOTIFY_CLIENT_ID;
+  const secret = process.env.SPOTIFY_CLIENT_SECRET;
+  if (!id || !secret) return null;
+  const r = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!r.ok) throw new Error(`Spotify login failed (${r.status})`);
+  const j = await r.json();
+  spotifyAuth.token = j.access_token;
+  spotifyAuth.expires = Date.now() + (j.expires_in - 60) * 1000;
+  return spotifyAuth.token;
+}
+
+async function searchSpotify(q) {
+  const token = await spotifyToken();
+  if (!token) return { error: 'Search is not set up yet. Paste a Spotify or YouTube link instead.' };
+  const url = `https://api.spotify.com/v1/search?type=track&limit=8&q=${encodeURIComponent(q)}`;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(6000) });
+  if (r.status === 401) { spotifyAuth.token = null; return { error: 'Search hiccup, try again.' }; }
+  if (!r.ok) return { error: 'Search is busy right now. Try again in a moment.' };
+  const j = await r.json();
+  const results = ((j.tracks && j.tracks.items) || []).filter(Boolean).map((t) => {
+    const imgs = (t.album && t.album.images) || [];
+    const img = imgs.find((i) => i.width && i.width <= 320) || imgs[imgs.length - 1] || imgs[0];
+    const info = {
+      id: t.id,
+      title: String(t.name || '').slice(0, 120),
+      artist: (t.artists || []).map((a) => a.name).join(', ').slice(0, 80),
+      thumb: img && typeof img.url === 'string' && img.url.startsWith('https://') ? img.url : '',
+    };
+    trackCache.set(t.id, info);
+    return info;
+  });
+  while (trackCache.size > 5000) trackCache.delete(trackCache.keys().next().value);
+  return { results };
 }
 
 // ---------- rooms ----------
@@ -272,15 +322,30 @@ io.on('connection', (socket) => {
     const full = () => room.songs.filter((s) => s.owner === pid).length >= room.settings.songsPerPlayer;
     if (full()) return reply(ack, { error: `You can only add ${room.settings.songsPerPlayer} song(s).` });
     const parsed = parseLink(url);
-    if (!parsed) return reply(ack, { error: "That doesn't look like a Spotify song link. In Spotify: ... > Share > Copy song link." });
+    if (!parsed) return reply(ack, { error: "That doesn't look like a Spotify or YouTube song link. You can also just type the song name." });
     const dupe = () => room.songs.some((s) => s.kind === parsed.kind && s.mediaId === parsed.mediaId);
     if (dupe()) return reply(ack, { error: 'That song is already in this battle. Pick another one!' });
-    const song = { id: uid(), owner: pid, ...parsed, title: parsed.kind === 'spotify' ? 'Spotify song' : 'YouTube song', thumb: '' };
-    await fetchInfo(song);
+    const song = { id: uid(), owner: pid, ...parsed, title: parsed.kind === 'spotify' ? 'Spotify song' : 'YouTube song', artist: '', thumb: '' };
+    const cached = parsed.kind === 'spotify' && trackCache.get(parsed.mediaId);
+    if (cached) Object.assign(song, { title: cached.title, artist: cached.artist, thumb: cached.thumb });
+    else await fetchInfo(song);
     if (room.phase !== 'lobby' || full() || dupe() || !room.players.has(pid)) return reply(ack, { error: "Couldn't add that song. Try again." });
     room.songs.push(song);
     broadcast(room);
     reply(ack, { ok: true });
+  });
+
+  let lastSearch = 0;
+  socket.on('search', async (q, ack) => {
+    q = String(q || '').trim().slice(0, 100);
+    if (q.length < 2) return reply(ack, { results: [] });
+    const now = Date.now();
+    if (now - lastSearch < 300) return reply(ack, { error: 'Slow down a little 🙂' });
+    lastSearch = now;
+    try { reply(ack, await searchSpotify(q)); } catch (err) {
+      console.warn('search failed:', err.message);
+      reply(ack, { error: 'Search is not working right now. Paste a link instead.' });
+    }
   });
 
   socket.on('removeSong', (id) => {

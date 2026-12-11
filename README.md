@@ -1,8 +1,8 @@
-# BattleXListen 🎧
+﻿# BattleXListen נ§
 
 **Bring your songs. Battle your friends. Let the votes decide.**
 
-## ▶ [Play now: battlexlisten.onrender.com](https://battlexlisten.onrender.com)
+## ג–¶ [Play now: battlexlisten.onrender.com](https://battlexlisten.onrender.com)
 
 > On the free plan the site sleeps when nobody is using it, so the first visit can take about a minute to load.
 
@@ -12,7 +12,7 @@ BattleXListen is a live song-battle tournament you play with friends, each on th
 
 1. **The host creates a room** and sends the link to friends. Play 1v1, 1v1v1v1, or with as many players as you want.
 2. **The host picks the rules:** how many songs each player submits, and how many seconds of each song you hear.
-3. **Everyone pastes their songs** as Spotify links. Nobody sees anyone else's picks until the battle starts.
+3. **Everyone adds their songs**: search by name, or paste a Spotify or YouTube link. Nobody sees anyone else's picks until the battle starts.
 4. **The songs are put into a bracket.** Each matchup is two songs head to head.
 5. **Only the host controls the music.** Play, pause and jump to any part of the song, and it plays on everyone's device at the same time.
 6. **Everyone votes.** The winner gets a winner animation and the loser gets knocked out. A tie is settled by a coin flip.

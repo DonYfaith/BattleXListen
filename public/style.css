@@ -100,6 +100,16 @@ input:focus { border-color: var(--cold); }
 .addsong { display: flex; gap: 8px; }
 .addsong input { margin-top: 0; }
 .mysongs { margin-top: 14px; }
+.searching { margin: 10px 2px 0; }
+.results { list-style: none; padding: 6px; margin: 8px 0 0; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 2px; max-height: 360px; overflow-y: auto; }
+.results li { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 9px; cursor: pointer; }
+.results li:hover, .results li:focus { background: var(--panel2); outline: none; }
+.results .thumb { width: 44px; height: 44px; }
+.results .meta { flex: 1; min-width: 0; }
+.results .title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.results .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.results .plus { color: var(--warm); font-size: 20px; font-weight: 900; padding: 0 6px; }
+.results li:hover .plus { color: var(--amber); }
 .mysongs li { display: flex; align-items: center; gap: 12px; background: var(--panel2); border-radius: 12px; padding: 8px; }
 .mysongs .meta { flex: 1; min-width: 0; }
 .mysongs .title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -130,6 +140,7 @@ input:focus { border-color: var(--cold); }
 .noart { font-size: 48px; color: var(--line); }
 .card .lbl { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .card .title { font-size: 19px; font-weight: 800; margin-top: 2px; overflow-wrap: anywhere; }
+.card .artist { color: var(--text); opacity: .8; font-size: 15px; margin-top: 1px; }
 .card .owner { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .card.active { border-color: var(--cold); box-shadow: 0 0 0 1px var(--cold), 0 0 30px rgba(63, 193, 201, .18); }
 .timer { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--muted); }

@@ -17,6 +17,8 @@ let soundOn = false;     // browsers only allow sound after a tap
 let showBracket = false;
 const animated = new Set();
 const errors = { home: '', song: '' };
+const search = { q: '', results: [], loading: false, error: '', seq: 0, timer: null };
+const looksLikeLink = (s) => /^(https?:\/\/|spotify:|www\.|open\.spotify|youtu)/i.test(String(s).trim());
 const urlRoom = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 
 // ---------- small helpers ----------
@@ -164,18 +166,31 @@ function lobbyView() {
     <section class="panel">
       <h2>Your songs <span class="muted">${mine.length}/${st.songsPerPlayer}</span></h2>
       ${mine.length < st.songsPerPlayer
-        ? `<form data-form="addSong" class="addsong"><input id="songUrl" data-keep autocomplete="off" placeholder="Paste a Spotify song link"><button class="btn">Add</button></form>`
+        ? `<form data-form="addSong" class="addsong"><input id="songUrl" data-keep autocomplete="off" placeholder="Search a song, or paste a Spotify / YouTube link"><button class="btn">Add</button></form>
+           ${searchView()}`
         : '<p class="note ok">You\'re all set! Waiting for everyone else.</p>'}
       ${errors.song ? `<p class="err">${esc(errors.song)}</p>` : ''}
       <ul class="mysongs">${mine.map((s) => `
         <li>${thumb(s)}
-          <div class="meta"><div class="title">${esc(s.title)}</div><div class="muted small">${s.kind === 'spotify' ? 'Spotify' : 'YouTube'}</div></div>
+          <div class="meta"><div class="title">${esc(s.title)}</div><div class="muted small">${s.artist ? `${esc(s.artist)} · ` : ''}${s.kind === 'spotify' ? 'Spotify' : 'YouTube'}</div></div>
           <button class="btn ghost sm" data-act="removeSong" data-id="${esc(s.id)}" title="Remove">✕</button>
         </li>`).join('')}
       </ul>
-      <p class="hint">In Spotify, tap <b>⋯</b> on a song → <b>Share</b> → <b>Copy song link</b>, then paste it here.<br>Nobody can see your songs until the battle starts.</p>
+      <p class="hint">Type a song name and pick it from the list, or paste a link from Spotify or YouTube.<br>Nobody can see your songs until the battle starts.</p>
     </section>
   </div>`;
+}
+
+function searchView() {
+  if (search.loading && !search.results.length) return '<p class="muted small searching">Searching…</p>';
+  if (search.error) return `<p class="err">${esc(search.error)}</p>`;
+  if (!search.results.length) return search.q && !looksLikeLink(search.q) ? '<p class="muted small searching">No songs found. Try other words.</p>' : '';
+  return `<ul class="results">${search.results.map((t) => `
+    <li data-act="pick" data-id="${esc(t.id)}" role="button" tabindex="0">
+      ${t.thumb ? `<img class="thumb" src="${esc(t.thumb)}" alt="">` : '<div class="thumb">♪</div>'}
+      <div class="meta"><div class="title">${esc(t.title)}</div><div class="muted small">${esc(t.artist)}</div></div>
+      <span class="plus">＋</span>
+    </li>`).join('')}</ul>`;
 }
 
 function card(m, side, o = {}) {
@@ -186,6 +201,7 @@ function card(m, side, o = {}) {
     <div>
       <div class="lbl">Song ${side.toUpperCase()}</div>
       <div class="title">${esc(s.title)}</div>
+      ${s.artist ? `<div class="artist">${esc(s.artist)}</div>` : ''}
       <div class="owner">picked by ${esc(nameOf(s.owner))}</div>
     </div>
     ${o.extra || ''}
@@ -416,7 +432,7 @@ document.addEventListener('click', (e) => {
   if (actions[b.dataset.act]) actions[b.dataset.act](b);
 });
 document.addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card[data-act]')) { e.preventDefault(); e.target.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-act][role=button]')) { e.preventDefault(); e.target.click(); }
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('[data-setting]') && isHost()) {
@@ -441,14 +457,11 @@ document.addEventListener('submit', async (e) => {
     localStorage.setItem('bxl-room', res.code);
     history.replaceState(null, '', `?room=${res.code}`);
   } else if (kind === 'addSong') {
-    const input = $('#songUrl');
-    if (!input.value.trim()) return;
-    const btn = f.querySelector('button');
-    btn.disabled = true; btn.textContent = '…';
-    const res = await emit('addSong', input.value);
-    errors.song = res.error || '';
-    render();
-    if (!res.error && $('#songUrl')) $('#songUrl').value = '';
+    const value = $('#songUrl').value.trim();
+    if (!value) return;
+    if (looksLikeLink(value)) addSongUrl(value);
+    else if (search.results.length && search.q === value) addSongUrl(`https://open.spotify.com/track/${search.results[0].id}`);
+    else runSearch(value, true);
   } else if (kind === 'jump') {
     const t = parseTime($('#jumpTo').value);
     if (t == null) { toast('Type a time like 1:05'); return; }
@@ -456,6 +469,49 @@ document.addEventListener('submit', async (e) => {
     $('#jumpTo').value = '';
   }
 });
+
+// ---------- adding songs: search by name or paste a link ----------
+let adding = false;
+async function addSongUrl(url) {
+  if (adding) return;
+  adding = true;
+  const btn = $('form[data-form=addSong] button');
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  const res = await emit('addSong', url);
+  adding = false;
+  errors.song = res.error || '';
+  if (!res.error) Object.assign(search, { q: '', results: [], error: '', loading: false });
+  render();
+  if (!res.error && $('#songUrl')) { $('#songUrl').value = ''; $('#songUrl').focus(); }
+}
+
+async function runSearch(q, now = false) {
+  clearTimeout(search.timer);
+  q = q.trim();
+  search.q = q;
+  if (q.length < 2 || looksLikeLink(q)) {
+    Object.assign(search, { results: [], error: '', loading: false });
+    render();
+    return;
+  }
+  search.loading = true;
+  search.timer = setTimeout(async () => {
+    const seq = ++search.seq;
+    const res = await emit('search', q);
+    if (seq !== search.seq) return; // a newer search started
+    search.loading = false;
+    search.error = res.error || '';
+    search.results = res.results || [];
+    render();
+  }, now ? 0 : 350);
+}
+
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'songUrl') return;
+  errors.song = '';
+  runSearch(e.target.value);
+});
+actions.pick = (li) => addSongUrl(`https://open.spotify.com/track/${li.dataset.id}`);
 
 // ---------- music players (synced to the host) ----------
 const media = {
