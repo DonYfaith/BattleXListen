@@ -2,6 +2,10 @@
 
 **Bring your songs. Battle your friends. Let the votes decide.**
 
+## ▶ [Play now: battlexlisten.onrender.com](https://battlexlisten.onrender.com)
+
+> On the free plan the site sleeps when nobody is using it, so the first visit can take about a minute to load.
+
 BattleXListen is a live song-battle tournament you play with friends, each on their own phone or computer.
 
 ## How it works
