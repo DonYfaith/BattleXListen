@@ -1,0 +1,32 @@
+# BattleXListen 🎧
+
+**Bring your songs. Battle your friends. Let the votes decide.**
+
+BattleXListen is a live song-battle tournament you play with friends, each on their own phone or computer.
+
+## How it works
+
+1. **The host creates a room** and sends the link to friends. Play 1v1, 1v1v1v1, or with as many players as you want.
+2. **The host picks the rules:** how many songs each player submits, and how many seconds of each song you hear.
+3. **Everyone pastes their songs** as Spotify links. Nobody sees anyone else's picks until the battle starts.
+4. **The songs are put into a bracket.** Each matchup is two songs head to head.
+5. **Only the host controls the music.** Play, pause and jump to any part of the song, and it plays on everyone's device at the same time.
+6. **Everyone votes.** The winner gets a winner animation and the loser gets knocked out. A tie is settled by a coin flip.
+7. **At the end**, the champion is crowned and the full tournament bracket is shown.
+
+## Run it yourself
+
+```bash
+npm install
+npm start
+```
+
+Then open http://localhost:3000.
+
+## Built with
+
+- Node.js, Express and Socket.IO for the live rooms
+- Spotify and YouTube embed players
+- Plain HTML, CSS and JavaScript, with no frameworks
+
+> Spotify plays the full song for players logged in to Spotify in their browser, and a 30-second preview for everyone else. YouTube links also work and always play in full.

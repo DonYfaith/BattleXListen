@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BattleXListen - Song Battle Tournament</title>
+  <meta name="description" content="Bring your songs, battle your friends, let the votes decide.">
+  <meta name="theme-color" content="#0D1321">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div id="top"></div>
+    <div id="sub"></div>
+    <section id="mediaWrap" hidden>
+      <div class="mediaBox">
+        <div id="ytBox" hidden><div id="ytFrame"></div></div>
+        <div id="spBox" hidden><div id="spFrame"></div></div>
+        <div class="shield" title="Only the host controls the music"></div>
+      </div>
+    </section>
+    <main id="app"></main>
+  </div>
+  <div id="toast" hidden></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+  <script src="https://www.youtube.com/iframe_api" async></script>
+  <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+</body>
+</html>
