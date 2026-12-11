@@ -32,6 +32,13 @@ function shuffle(arr) {
   return a;
 }
 const cleanName = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, LIMITS.nameLen);
+
+// Banned names. Matching ignores capitals, spaces, numbers, symbols and Hebrew vowel marks,
+// so "Aeibary", "a e i b a r y" or "aeibary123" are banned too.
+const BANNED_NAMES = ['אייברי', 'aeibary'];
+const BANNED_MSG = 'You are banned from BattleXListen rooms.';
+const normName = (n) => String(n || '').normalize('NFKD').toLowerCase().replace(/[^a-zא-ת]/g, '');
+const isBanned = (n) => { const x = normName(n); return BANNED_NAMES.some((b) => x.includes(normName(b))); };
 const validId = (id) => typeof id === 'string' && /^[\w-]{8,64}$/.test(id);
 function clamp(v, lo, hi, d) { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; }
 
@@ -339,6 +346,7 @@ io.on('connection', (socket) => {
   socket.on('create', (d = {}, ack) => {
     const name = cleanName(d.name);
     if (!name) return reply(ack, { error: 'Enter your name.' });
+    if (isBanned(name)) return reply(ack, { error: BANNED_MSG });
     if (!validId(d.pid)) return reply(ack, { error: 'Something went wrong. Refresh the page.' });
     detach(socket);
     const room = createRoom(d.pid);
@@ -354,6 +362,7 @@ io.on('connection', (socket) => {
     const name = cleanName(d.name);
     const existing = room.players.get(d.pid);
     if (!existing && !name) return reply(ack, { error: 'Enter your name.' });
+    if (isBanned(name) || (existing && isBanned(existing.name))) return reply(ack, { error: BANNED_MSG });
     if (!existing && room.players.size >= LIMITS.maxPlayers) return reply(ack, { error: 'This room is full.' });
     detach(socket);
     attach(socket, room, d.pid, name);
