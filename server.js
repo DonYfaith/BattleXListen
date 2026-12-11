@@ -92,7 +92,11 @@ async function searchSpotify(q) {
   const url = `https://api.spotify.com/v1/search?type=track&limit=8&q=${encodeURIComponent(q)}`;
   const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(6000) });
   if (r.status === 401) { spotifyAuth.token = null; return { error: 'Search hiccup, try again.' }; }
-  if (!r.ok) return { error: 'Search is busy right now. Try again in a moment.' };
+  if (!r.ok) {
+    const body = (await r.text().catch(() => '')).slice(0, 300);
+    console.warn(`Spotify search failed: ${r.status} ${body}`);
+    return { error: `Search is not working right now (Spotify ${r.status}). Paste a link instead.`, detail: body };
+  }
   const j = await r.json();
   const results = ((j.tracks && j.tracks.items) || []).filter(Boolean).map((t) => {
     const imgs = (t.album && t.album.images) || [];
