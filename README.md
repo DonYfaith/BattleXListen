@@ -1,8 +1,8 @@
-﻿# BattleXListen נ§
+﻿# BattleXListen 🎧
 
 **Bring your songs. Battle your friends. Let the votes decide.**
 
-## ג–¶ [Play now: battlexlisten.onrender.com](https://battlexlisten.onrender.com)
+## ▶ [Play now: battlexlisten.onrender.com](https://battlexlisten.onrender.com)
 
 > On the free plan the site sleeps when nobody is using it, so the first visit can take about a minute to load.
 
@@ -18,14 +18,16 @@ BattleXListen is a live song-battle tournament you play with friends, each on th
 6. **Everyone votes.** The winner gets a winner animation and the loser gets knocked out. A tie is settled by a coin flip.
 7. **At the end**, the champion is crowned and the full tournament bracket is shown.
 
-## Run it yourself
+## For developers: run it on your own computer
 
 ```bash
 npm install
 npm start
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000 on that computer.
+
+To turn on search by song name, set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` from a free app at https://developer.spotify.com/dashboard.
 
 ## Built with
 
